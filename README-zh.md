@@ -2,6 +2,24 @@
 
 [English](README.md) | 简体中文
 
+## 项目现状
+
+[当前架构骨架](docs/architecture/README.md)已确认，模块边界、产物归属和接入顺序以此为准。[T1 最小交接与放行表](docs/architecture/t1-handoff-gates.md)已列出交接和验收证据，各 gate 尚未放行。手写 CAD 样件可复现，自动生成、受限执行和端到端流程尚未验证。
+
+从[文档入口](docs/README.md)查看各设计稿的适用范围，从[实验说明](docs/research/experiment/README.md)复现样件。
+
+在项目根目录用 Python 3.12 运行 T1 交接演练，不需要安装 CAD 依赖：
+
+```text
+python -B -m cad_agent normal
+python -B -m cad_agent offset
+python -B -m unittest discover -s tests -v
+```
+
+正常件模拟发布；偏位件报告目标 20 mm、模拟实测 25 mm、偏差 +5 mm，拒收并保留旧版 `v1`。退出码 0 只表示演练完成，候选结果看 JSON 的 `status`。CLI 只展示左距摘要，完整六项报告在内存中。演练不生成真实 STEP，不改变 G1 放行状态。
+
+以下为课程题面。
+
 ## 任务目标
 
 开发一个基于 SimpleCADAPI（SCA）的 CAD 建模智能体，接收用户的自然语言需求，完成需求理解、建模规划、工具执行、结果检查与迭代修改，生成可查看、可改参、可导出的三维模型，实现可运行、可复现的交互式建模流程。

@@ -2,6 +2,24 @@
 
 English | [简体中文](README-zh.md)
 
+## Project status
+
+The [current architecture](docs/architecture/README.md) defines module boundaries, artifact ownership, and integration order. The [minimal T1 handoff and gates](docs/architecture/t1-handoff-gates.md) are documented; none of the gates have been passed yet. A hand-written CAD sample is reproducible; automatic generation, restricted execution, and the end-to-end workflow are not yet verified.
+
+Start with the [documentation index](docs/README.md) for design status and [experiment reproduction](docs/research/experiment/README.md).
+
+Run the T1 handoff rehearsal from this project directory with Python 3.12. No CAD dependencies are required:
+
+```text
+python -B -m cad_agent normal
+python -B -m cad_agent offset
+python -B -m unittest discover -s tests -v
+```
+
+The normal case simulates publication. The offset case reports a 20 mm target, a 25 mm simulated measurement, and a +5 mm deviation, rejects the candidate, and keeps `v1`. Exit code 0 means the rehearsal finished; check the JSON `status` for the candidate outcome. The CLI shows the left-offset summary; the complete six-item report is in memory. The rehearsal does not generate real STEP files or change the G1 approval status.
+
+The assignment brief follows.
+
 ## Objective
 
 Develop a CAD modeling agent based on SimpleCADAPI (SCA). Given a user's natural-language request, it should understand requirements, plan the modeling work, invoke tools, inspect the result, and revise it when necessary. The outcome should be a viewable, parameter-editable, exportable 3D model produced through a runnable and reproducible interactive workflow.

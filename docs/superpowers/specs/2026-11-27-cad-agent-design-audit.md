@@ -1,6 +1,6 @@
 # 设计稿审计：CAD Agent 系统设计（复审 2026-11-27）
 
-- **当前审计对象**：[CAD Agent 系统设计 v5](2026-11-27-cad-agent-design.md)
+- **审计范围**：本文记录 v5 及更早版本的复审；[系统设计稿](2026-11-27-cad-agent-design.md)已更新为 v6，新增条款未复审。当前架构以[架构骨架](../../architecture/README.md)为准。
 - **审计基准**：`README-zh.md` / `README.md` 的作业要求
 - **证据范围**：审计已复跑 SCA 2.3.0.post1 的手写 notebook 和直边 STEP 截面样件；正式生成器、完整 Agent、Web、`sca edit`、超时终止和 VLM 流程未做端到端验收。
 

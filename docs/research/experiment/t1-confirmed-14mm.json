@@ -1,0 +1,4 @@
+{
+  "target_mm": {"length": 80, "width": 50, "thickness": 8, "diameter": 14, "hole_x": 20, "hole_y": 15},
+  "absolute_tolerance_mm": 0.01
+}

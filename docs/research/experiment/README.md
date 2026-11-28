@@ -49,6 +49,33 @@ uv pip install --index-url https://pypi.org/simple --python .venv/Scripts/python
 
 运行后会打印 `before True []`、`after True []` 和 `off_target False ['hole_x']` 及各自的实测数据。三个判定均符合各自预期时脚本返回 0。可修改 [cases.json](cases.json) 中的尺寸并重建。第二次在独立进程和输出目录运行时，三份 BRep JSON 逐份一致，三张 PNG 字节一致。另用新建虚拟环境按 requirements.txt 安装全部 49 个固定版本后，三个验收判定也全部复现。STEP 带写出时间，运行时间也会波动。
 
+## 独立核验 T1 STEP
+
+[核验命令](verify_t1_step.py)只读取候选 STEP 和[已确认的尺寸与容差](t1-confirmed-14mm.json)，不运行建模源，不读取候选参数或 `cases.json` 中的预期判定。以下使用 `verify_notebook.py --out notebook-reproduced` 生成的 Ø14 mm 两件；报告路径必须尚不存在。
+
+```powershell
+.venv/Scripts/python.exe -B verify_t1_step.py --step notebook-reproduced/after.step --conditions t1-confirmed-14mm.json --report "$env:TEMP/t1-after-report.json"
+.venv/Scripts/python.exe -B verify_t1_step.py --step notebook-reproduced/off_target.step --conditions t1-confirmed-14mm.json --report "$env:TEMP/t1-offset-report.json"
+```
+
+退出码 `0` 为通过、`1` 为拒收（含无法回读 STEP）、`2` 为输入条件或报告写入错误。JSON 报告记录目标、STEP 实测、偏差、判定和失败项；读不出时不伪造实测。偏位件的报告应只有 `hole_x` 失败：目标 20 mm、实测 25 mm、偏差 +5 mm。
+
+独立核验命令还检查**全厚度净空**：按已确认的孔径减容差（Ø14 mm 时为 13.99 mm）构造探测圆柱，沿 STEP 实测孔轴贯穿两开口，与回读实体做 BRep 求交。仅边界接触不算遮挡；出现正体积材料交叠或求交不可判定均拒收。报告的 `bore_clearance` 记录探测尺寸、轴线和跨度、内核容差与交叠体积；原 `geometry_checks.through_hole` 只表示孔轴和两开口检查。
+
+从本目录运行 `.venv/Scripts/python.exe -B -m unittest -v test_verify_t1_step`。测试会在临时目录生成真实 STEP，包括保留两开口和全部六项尺寸的斜挡片反例；旧开口判据仍通过，但独立核验以 `bore_clearance` 拒收。早期的 `plate.py` 和 notebook 实验结果不包含新增的净空检查。
+
+## 执行边界试验（WSL）
+
+[试验脚本](verify_execution_boundary_wsl.py)在 WSL Ubuntu 24.04 x64 下用用户、挂载、网络和 PID 命名空间运行自带的无害探针，测量边界而非运行建模源。从本目录的 PowerShell 执行：
+
+```powershell
+wsl.exe -d Ubuntu-24.04 --cd "$($PWD.Path)" --exec python3 -I -B verify_execution_boundary_wsl.py
+```
+
+探针能在尝试目录写入标记文件；同一进程读取目录外对照文件成功，但覆盖被内核以 `EROFS` 拒绝，对照内容不变。超时前观测到工作进程和持续写心跳的子进程，终止后活动进程为 0、心跳停止。非零退出及超时均会留下标记文件，但交接判定为拒绝。脚本报告 JSON 并清理临时样件；标记文件不是实际 STEP。
+
+这只证明上述 WSL 探针，不等于正式受限执行已验。Windows 原生 Job Object、Windows 文件隔离、工具路径白名单及真实建模链路仍未验证。
+
 ## 能力边界
 
 本地实测覆盖同一单孔板的参数化重建、查看、导出及尺寸验收。参数变更来自固定配置。自然语言澄清、会话状态更新、工具异常反馈、Agent 自动修复与重试上限，以及对生成代码的隔离和超时仍待端到端验证。单圆柱面选择依赖本例只有一个圆柱面的前提，多孔或带圆角零件需要额外的孔识别和测试。本例的三个工况只覆盖一种结构。
