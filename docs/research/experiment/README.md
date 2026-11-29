@@ -46,14 +46,25 @@ uv pip install --index-url https://pypi.org/simple --python .venv/Scripts/python
 
 ## 独立核验 T1 STEP
 
-[核验命令](verify_t1_step.py)只读取候选 STEP 和[已确认的尺寸与容差](t1-confirmed-14mm.json)，不运行建模源，不读取候选参数或 `cases.json` 中的预期判定。先执行 `verify_notebook.py --out runs/notebook` 生成下列 Ø14 mm 样件，报告路径必须尚不存在。
+[核验命令](verify_t1_step.py)只读取候选 STEP 和独立确认条件，不运行建模源，不读取候选参数或 `cases.json` 中的预期判定。使用本节的 `.venv`，每次选一个新的输出目录，保留同次导出的 STEP 和对应的报告；报告路径必须尚不存在。
 
 ```powershell
-.venv/Scripts/python.exe -B verify_t1_step.py --step runs/notebook/after.step --conditions t1-confirmed-14mm.json --report runs/notebook/after-report.json
-.venv/Scripts/python.exe -B verify_t1_step.py --step runs/notebook/off_target.step --conditions t1-confirmed-14mm.json --report runs/notebook/offset-report.json
+$out = 'runs/t1-check'
+if (Test-Path -LiteralPath $out) { throw 'Choose a new output directory for this run.' }
+.venv/Scripts/python.exe -B verify_notebook.py --out "$out"
+.venv/Scripts/python.exe -B plate.py --blocked-step "$out/blocked.step"
+.venv/Scripts/python.exe -B verify_t1_step.py --step "$out/after.step" --conditions t1-confirmed-14mm.json --report "$out/after-report.json"
+.venv/Scripts/python.exe -B verify_t1_step.py --step "$out/off_target.step" --conditions t1-confirmed-14mm.json --report "$out/offset-report.json"
+.venv/Scripts/python.exe -B verify_t1_step.py --step "$out/blocked.step" --conditions t1-confirmed-14mm.json --report "$out/blocked-report.json"
 ```
 
-退出码 `0` 为通过、`1` 为拒收（含无法回读 STEP）、`2` 为输入条件或报告写入错误。JSON 报告记录目标、STEP 实测、偏差、判定和失败项；读不出时不伪造实测。偏位件的报告应只有 `hole_x` 失败：目标 20 mm、实测 25 mm、偏差 +5 mm。
+上面三份报告都用 [Ø14 mm 确认条件](t1-confirmed-14mm.json)。若要独立复测未改径的 `before.step`，另用 [Ø10 mm 确认条件](t1-confirmed-10mm.json)：
+
+```powershell
+.venv/Scripts/python.exe -B verify_t1_step.py --step "$out/before.step" --conditions t1-confirmed-10mm.json --report "$out/before-report.json"
+```
+
+退出码 `0` 为通过、`1` 为拒收（含无法回读 STEP）、`2` 为输入条件或报告写入错误。JSON 报告记录目标、STEP 实测、偏差、判定和失败项；读不出时不伪造实测。偏位和挡片命令都应退出 `1`：偏位仅 `hole_x` 失败（目标 20 mm、实测 25 mm、偏差 +5 mm）；挡片的尺寸与开口通过，仅 `bore_clearance` 失败。这里的报告以 STEP 路径关联实验产物，不含正式接入所需的尝试绑定。
 
 独立核验命令还检查**全厚度净空**：按已确认的孔径减容差（Ø14 mm 时为 13.99 mm）构造探测圆柱，沿 STEP 实测孔轴贯穿两开口，与回读实体做 BRep 求交。仅边界接触不算遮挡；出现正体积材料交叠或求交不可判定均拒收。报告的 `bore_clearance` 记录探测尺寸、轴线和跨度、内核容差与交叠体积；原 `geometry_checks.through_hole` 只表示孔轴和两开口检查。
 

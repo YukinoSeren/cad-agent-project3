@@ -38,7 +38,8 @@ def check(inspection, target, tolerance):
                                     abs(heights[1] - box[5]) <= tolerance and
                                     abs(abs(surface["axis"][2]) - 1) <= 1e-6)
     deviations = {key: value - target[key] for key, value in measured.items()}
-    failed = [key for key in target if key not in deviations or abs(deviations[key]) > tolerance]
+    failed = [key for key, value in target.items()
+              if key not in measured or not value - tolerance <= measured[key] <= value + tolerance]
     failed.extend(key for key, ok in topology.items() if not ok)
     return {"measured_mm": measured, "deviation_mm": deviations, "geometry_checks": topology,
             "failed_checks": failed, "accepted": not failed}
@@ -49,7 +50,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", type=Path, default=here / "cases.json")
     parser.add_argument("--out", type=Path, default=here / "results")
+    parser.add_argument("--blocked-step", type=Path, help="Export only the Ø14 mm blocked bore fixture to a new STEP path")
     args = parser.parse_args()
+    if args.blocked_step is not None:
+        if args.blocked_step.exists() or args.blocked_step.is_symlink():
+            parser.error("--blocked-step must not already exist")
+        plate = build(80, 50, 8, 14, 20, 15)
+        # An oblique tab joins the wall without adding circular edges to it.
+        tab = sca.make_box_rsolid(4, 2, 2, (26, 15, 3))
+        tab = sca.rotate(tab, 15, axis=(0, 1, 0), origin=(26, 15, 4))
+        blocked = sca.union_rsolid(plate, tab)
+        args.blocked_step.parent.mkdir(parents=True, exist_ok=True)
+        export_step_shapes([blocked.wrapped], str(args.blocked_step))
+        return 0
     args.out.mkdir(parents=True, exist_ok=True)
     config = json.loads(args.cases.read_text(encoding="utf-8-sig"))
     result = {"sca": version("simplecadapi"), "python": platform.python_version(),

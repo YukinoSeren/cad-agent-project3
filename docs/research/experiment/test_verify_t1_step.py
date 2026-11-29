@@ -7,12 +7,12 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-import simplecadapi as sca
 from plate import build
 from simplecadapi.kernel.ocp_export import export_step_shapes
 
 
 CLI = Path(__file__).with_name("verify_t1_step.py")
+PLATE = Path(__file__).with_name("plate.py")
 TARGET = dict(length=80, width=50, thickness=8, diameter=14, hole_x=20, hole_y=15)
 
 
@@ -25,12 +25,6 @@ class VerifyT1StepTests(unittest.TestCase):
         for x in (20, 25):
             part = build(80, 50, 8, 14, x, 15)
             export_step_shapes([part.wrapped], str(cls.root / f"hole-{x}.step"))
-        plate = build(80, 50, 8, 14, 20, 15)
-        # An oblique tab joins the wall without adding circular edges to it.
-        tab = sca.make_box_rsolid(4, 2, 2, (26, 15, 3))
-        tab = sca.rotate(tab, 15, axis=(0, 1, 0), origin=(26, 15, 4))
-        blocked = sca.union_rsolid(plate, tab)
-        export_step_shapes([blocked.wrapped], str(cls.root / "blocked.step"))
         (cls.root / "unreadable.step").write_text("not a STEP file", encoding="utf-8")
 
     def verify(self, step, target=TARGET, *, preexisting_report=False):
@@ -75,14 +69,39 @@ class VerifyT1StepTests(unittest.TestCase):
         self.assertEqual(report["bore_clearance"]["start_mm"], [25, 15, 0])
         self.assertEqual(report["bore_clearance"]["status"], "clear")
 
+    def test_length_tolerance_includes_both_boundaries(self):
+        for length, expected in ((79.989, 1), (79.99, 0), (80.01, 0), (80.011, 1)):
+            with self.subTest(length=length):
+                step = self.root / f"length-{length}.step"
+                part = build(length, 50, 8, 14, 20, 15)
+                export_step_shapes([part.wrapped], str(step))
+                result, report = self.verify(step.name)
+                self.assertEqual(report["measured_mm"]["length"], length)
+                self.assertEqual(report["failed_checks"], ["length"] if expected else [])
+                self.assertEqual(result.returncode, expected, result.stderr)
+
     def test_blocked_bore_is_rejected_despite_openings_and_dimensions(self):
-        result, report = self.verify("blocked.step")
+        step = self.root / "blocked.step"
+        export = subprocess.run(
+            [sys.executable, "-B", str(PLATE), "--blocked-step", str(step)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=self.root,
+        )
+        self.assertEqual(export.returncode, 0, export.stderr)
+        result, report = self.verify(step.name)
         self.assertEqual(report["measured_mm"], TARGET)
         self.assertTrue(report["geometry_checks"]["through_hole"])  # Legacy opening/axis check.
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(report["failed_checks"], ["bore_clearance"])
         self.assertEqual(report["bore_clearance"]["status"], "overlap")
         self.assertGreater(report["bore_clearance"]["overlap_volume_mm3"], 0)
+
+    def test_blocked_export_does_not_overwrite_existing_step(self):
+        step = self.root / "existing.step"
+        step.write_bytes(b"keep previous evidence")
+        result = subprocess.run([sys.executable, "-B", str(PLATE), "--blocked-step", str(step)],
+                                capture_output=True, cwd=self.root)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(step.read_bytes(), b"keep previous evidence")
 
     def test_unreadable_step_is_rejected_without_inventing_measurements(self):
         result, report = self.verify("unreadable.step")

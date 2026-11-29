@@ -26,10 +26,9 @@
 
 ## 复现实验
 
-在 `docs/research/experiment` 下准备环境并运行：
+在 `docs/research/experiment` 下按[实验环境说明](research/experiment/README.md#复现)准备 `.venv`（Windows x64、Python 3.12.13），然后运行：
 
 ```powershell
-# 首次：uv venv .venv; uv pip install -r requirements.txt
 .venv/Scripts/python.exe -B verify_notebook.py --out runs/notebook
 .venv/Scripts/python.exe -B verify_step_sections.py
 
