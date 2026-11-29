@@ -28,9 +28,23 @@ runs/
 *.jpg
 *.jpeg
 
-# 实验生成的大体积 dump
-docs/research/experiment/ops_dump.json
-docs/research/experiment/.simplecad/
+# 实验生成物
+/docs/research/experiment/**/results/
+/docs/research/experiment/ops_dump.json
+/docs/research/experiment/.simplecad/
+
+# 仅保留在本地的前期调研和历史设计稿
+/research.md
+/docs/research/research.md
+/docs/research/README.md
+/docs/research/01-products.md
+/docs/research/02-source.md
+/docs/research/03-simplecadapi.md
+/docs/research/04-engineering.md
+/docs/research/developer-guide.md
+/docs/superpowers/specs/*-design-audit.md
+/docs/superpowers/specs/*-public-interfaces-v0.1.md
+/docs/superpowers/specs/examples/t1/
 
 # 操作系统 / 编辑器
 .DS_Store

@@ -136,7 +136,7 @@ override them together, or define them in cells of their own
 
 因此**每个参数必须独立成一个 cell**。这是能否单独改参的前提，写进生成器规格。
 
-**偏置孔板交付样件实测（每个工况在独立进程中执行）：** 使用 [notebook 源文件](../../research/experiment/notebook/offset_plate.py) 和 [输入参数](../../research/experiment/cases.json) 重建，通过 `run_notebook(overrides=..., cache=False)` 改参，导出 STEP 后回读测量。[复现命令和 STEP](../../research/experiment/notebook/README.md) · [运行日志](../../research/experiment/notebook/results/run.json)
+**偏置孔板交付样件实测（每个工况在独立进程中执行）：** 使用 [notebook 源文件](../../research/experiment/notebook/offset_plate.py) 和 [输入参数](../../research/experiment/cases.json) 重建，通过 `run_notebook(overrides=..., cache=False)` 改参，导出 STEP 后回读测量。[复现命令、产物路径和判定摘要](../../research/experiment/notebook/README.md)
 
 | 工况 | 体积 mm³ | 孔径 | 孔心距左/下 |
 |---|---:|---:|---|

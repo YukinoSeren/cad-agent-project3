@@ -18,7 +18,7 @@
 
 预先定义一块 80 × 50 × 8 mm 矩形板。底面左下角为 (0, 0, 0)，在 XY 面创建矩形，沿 +Z 拉伸，切除竖直圆柱。初始通孔直径 10 mm，轴线距左边 20 mm、距下边 15 mm。修改只把孔径增至 14 mm。每个尺寸的绝对容差均为 0.01 mm，恰好处在边界时通过。对照组在修改后的同一验收条件下，将建模输入的 X 距离改为 25 mm。[预设条件与输入](cases.json) · [建模与校验代码](plate.py)
 
-每次导出 STEP 后，用 `inspect_step_rbrepinspection` 回读。检查单个有效实体，读取包围盒计算三轴尺寸，通过唯一圆柱面的半径和轴线位置测量孔径与两项边距。另检查轴线与 Z 平行、孔壁上的两条圆边分别在板顶面和底面。检查器在回读数据上计算带符号误差 `实测 − 目标`，逐项返回失败的字段。SDK 提供边、面、体等几何事实，选定目标、识别孔壁和比较容差由实验代码完成。[SCA 检查实现](https://github.com/PhySpace/SimpleCADAPI/blob/95cdd5fe5d2ea0b2524ad5dbf16d115c48313486/src/simplecadapi/inspect/brep/inspect.py) · [原始记录](results/before.brep.json)
+每次导出 STEP 后，用 `inspect_step_rbrepinspection` 回读。检查单个有效实体，读取包围盒计算三轴尺寸，通过唯一圆柱面的半径和轴线位置测量孔径与两项边距。另检查轴线与 Z 平行、孔壁上的两条圆边分别在板顶面和底面。检查器在回读数据上计算带符号误差 `实测 − 目标`，逐项返回失败的字段。SDK 提供边、面、体等几何事实，选定目标、识别孔壁和比较容差由实验代码完成。[SCA 检查实现](https://github.com/PhySpace/SimpleCADAPI/blob/95cdd5fe5d2ea0b2524ad5dbf16d115c48313486/src/simplecadapi/inspect/brep/inspect.py)
 
 ## 本地实测 · 已核实
 
@@ -28,34 +28,29 @@
 | 改孔径 | 80 × 50 × 8 | 14 | 20 / 15 | 30768.4957 | 通过，六项尺寸偏差均为 0 | 0.0698 |
 | 偏位反例 | 80 × 50 × 8 | 14 | 25 / 15 | 30768.4957 | 拒绝，只有 X 边距偏差 +5 mm | 0.0683 |
 
-三组均回读为一个有效实体，六个平面、一个圆柱面、两条圆边，贯穿检查通过。后两组的体积在表内精度下相同，区别在孔相对板边的位置，可作为“生成成功但需求不符”的演示例。用时为单次建模、导出、回读检查、保存 BRep 和渲染的实耗，未计解释器启动或安装；本次没有模型调用或自动修复，修复次数均为 0。[结果及逐字段误差](results/run.json) · [偏位反例几何](results/off_target.brep.json)
+三组均回读为一个有效实体，六个平面、一个圆柱面、两条圆边，贯穿检查通过。后两组的体积在表内精度下相同，区别在孔相对板边的位置，可作为“生成成功但需求不符”的演示例。用时为单次建模、导出、回读检查、保存 BRep 和渲染的实耗，未计解释器启动或安装；本次没有模型调用或自动修复，修复次数均为 0。
 
-| 初始 Ø10 | 修改后 Ø14 | 相同 Ø14、孔位偏移 |
-|---|---|---|
-| ![初始实体](results/before.png) | ![修改后实体](results/after.png) | ![偏位反例](results/off_target.png) |
-| [下载 STEP](results/before.step) | [下载 STEP](results/after.step) | [下载 STEP](results/off_target.step) |
-
-三图由 SDK 对建成的实体以相同等轴视角渲染。查看时能比较孔口大小和位置，精确距离来自 STEP 回读。导出使用 `simplecadapi.kernel.ocp_export.export_step_shapes`；本次三份文件的头部标记为 Open CASCADE 7.9、AUTOMOTIVE_DESIGN（AP214）。[导出函数](https://github.com/PhySpace/SimpleCADAPI/blob/95cdd5fe5d2ea0b2524ad5dbf16d115c48313486/src/simplecadapi/kernel/ocp_export.py)
+复现后可在输出目录查看 `before`、`after` 和 `off_target` 的 STEP、PNG、BRep JSON，以及汇总 `run.json`。PNG 以相同等轴视角渲染，可比较孔口大小和位置；精确距离以 STEP 回读为准。三份 STEP 使用 Open CASCADE 7.9、AUTOMOTIVE_DESIGN（AP214）。
 
 ## 复现
 
-在本目录打开 PowerShell，使用 uv 执行以下命令。默认输出为本目录的 `results`。命令指定另一目录，方便并排核对。
+在本目录打开 PowerShell，使用 uv 准备环境并将产物写到本地 `runs/plate`。
 
 ```powershell
 uv venv --python 3.12.13 .venv
 uv pip install --index-url https://pypi.org/simple --python .venv/Scripts/python.exe -r requirements.txt
-.venv/Scripts/python.exe plate.py --out results-reproduced
+.venv/Scripts/python.exe -B plate.py --out runs/plate
 ```
 
 运行后会打印 `before True []`、`after True []` 和 `off_target False ['hole_x']` 及各自的实测数据。三个判定均符合各自预期时脚本返回 0。可修改 [cases.json](cases.json) 中的尺寸并重建。第二次在独立进程和输出目录运行时，三份 BRep JSON 逐份一致，三张 PNG 字节一致。另用新建虚拟环境按 requirements.txt 安装全部 49 个固定版本后，三个验收判定也全部复现。STEP 带写出时间，运行时间也会波动。
 
 ## 独立核验 T1 STEP
 
-[核验命令](verify_t1_step.py)只读取候选 STEP 和[已确认的尺寸与容差](t1-confirmed-14mm.json)，不运行建模源，不读取候选参数或 `cases.json` 中的预期判定。以下使用 `verify_notebook.py --out notebook-reproduced` 生成的 Ø14 mm 两件；报告路径必须尚不存在。
+[核验命令](verify_t1_step.py)只读取候选 STEP 和[已确认的尺寸与容差](t1-confirmed-14mm.json)，不运行建模源，不读取候选参数或 `cases.json` 中的预期判定。先执行 `verify_notebook.py --out runs/notebook` 生成下列 Ø14 mm 样件，报告路径必须尚不存在。
 
 ```powershell
-.venv/Scripts/python.exe -B verify_t1_step.py --step notebook-reproduced/after.step --conditions t1-confirmed-14mm.json --report "$env:TEMP/t1-after-report.json"
-.venv/Scripts/python.exe -B verify_t1_step.py --step notebook-reproduced/off_target.step --conditions t1-confirmed-14mm.json --report "$env:TEMP/t1-offset-report.json"
+.venv/Scripts/python.exe -B verify_t1_step.py --step runs/notebook/after.step --conditions t1-confirmed-14mm.json --report runs/notebook/after-report.json
+.venv/Scripts/python.exe -B verify_t1_step.py --step runs/notebook/off_target.step --conditions t1-confirmed-14mm.json --report runs/notebook/offset-report.json
 ```
 
 退出码 `0` 为通过、`1` 为拒收（含无法回读 STEP）、`2` 为输入条件或报告写入错误。JSON 报告记录目标、STEP 实测、偏差、判定和失败项；读不出时不伪造实测。偏位件的报告应只有 `hole_x` 失败：目标 20 mm、实测 25 mm、偏差 +5 mm。
