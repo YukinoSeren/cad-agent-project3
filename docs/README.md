@@ -2,24 +2,21 @@
 
 课程 project 3：基于 SimpleCADAPI 的 CAD 建模 Agent。**架构骨架已确认；T1 最小交接与放行条件已列出，尚未放行。**
 
-## 阅读顺序
+## 按阶段查找
 
-1. [当前架构骨架](architecture/README.md) —— 责任边界、产物归属和接入顺序。
-2. [T1 最小交接与放行表](architecture/t1-handoff-gates.md) —— 四项交接、G1–G3 的放行证据与未通过时阻断的动作。
-3. [课程要求](../README-zh.md#任务目标)与[系统设计 v6](superpowers/specs/2026-11-27-cad-agent-design.md) —— 项目范围、预期行为与验收目标。v6 的旧架构、分工和排期不作为派工或接入依据。
-4. [调研与实验](research/README.md) —— 背景、源码分析、可复现实验。
-5. [设计审计](superpowers/specs/2026-11-27-cad-agent-design-audit.md) —— v5 复审记录与证据台账，不代表 v6 已复审。
-6. [公共接口 v0.1](superpowers/specs/2026-11-27-cad-agent-public-interfaces-v0.1.md) —— **旧 T1 交接提案，未获批准；字段、角色和 JSON 样例仅供参考，不用于派工或联调。**
+| 阶段 | 入口 | 用来做什么 |
+|---|---|---|
+| **开工** | [首批派工表](project/project3-first-assignments.md) · [启动与测试](../README-zh.md#项目现状) | 认领任务，查固定输入、首批交付物和复核安排 |
+| **开发** | [架构骨架](architecture/README.md) · [调研与实验](research/README.md) | 查模块职责、逐模块依赖，以及实验样件和复现证据 |
+| **联调** | [T1 最小交接与放行表](architecture/t1-handoff-gates.md) · [G1 评审记录](architecture/t1-g1-review.md) | 查交接产物、放行证据和阻断条件；当前 G1–G3 尚未放行 |
+| **验收** | [项目级验收清单](project/project3-acceptance-checklist.md) | 查 T1–T3 与 Web 的测法、通过条件和证据 |
 
-## 当前状态
+手写 notebook 可复现；自动生成、受限执行和端到端流程尚未验证。
 
-| 材料 | 版本 / 状态 |
-|---|---|
-| 系统设计 | **v6**（2026-11-27）；用于范围、预期行为与验收目标，不用于派工或安排接入 |
-| 设计审计 | 覆盖到 **v5**；v6 新增条款未复审 |
-| T1 接入 | [最小交接与放行表](architecture/t1-handoff-gates.md)已列出规则；G1–G3 尚未放行。旧接口 v0.1 不作为基线 |
-| 骨架 | **[当前骨架](architecture/README.md)已确认**，是责任边界、产物归属与接入顺序的依据 |
-| 技术验证 | 手写 notebook 可复现；自动生成、受限执行及端到端流程未验 |
+## 设计依据与历史记录
+
+- **当前依据：** [课程要求](../README-zh.md#任务目标)和[系统设计 v6](superpowers/specs/2026-11-27-cad-agent-design.md)定义范围、预期行为和验收目标；模块边界与接入顺序以[架构骨架](architecture/README.md)为准，不沿用 v6 的旧架构、分工和排期。
+- **历史参考：** [设计审计](superpowers/specs/2026-11-27-cad-agent-design-audit.md)覆盖到 v5，不代表 v6 已复审。[公共接口 v0.1](superpowers/specs/2026-11-27-cad-agent-public-interfaces-v0.1.md)是未获批准的旧 T1 提案，字段、角色和 JSON 样例不用于派工或联调。
 
 ## 工具链（G0 基线）
 
@@ -47,12 +44,13 @@
 
 ```
 docs/
-  architecture/README.md   当前架构骨架
-  README.md                本文件
-  superpowers/specs/       设计 v6、审计、公共接口
-  research/                调研与实验（实验产物不入库）
+  README.md                文档总入口
+  project/                 首批派工表、项目级验收清单
+  architecture/            架构、开发依赖、T1 放行表与评审记录
+  research/                调研、实验与复现证据
+  superpowers/specs/       系统设计 v6 与历史设计材料
 ```
 
 ## 不入库的东西
 
-`.venv/`、`__pycache__/`、`runs/`、`*.step`、`*.png`、`*.log`、`ops_dump.json` 等生成物。仓库只保留源码、文档和小型 JSON 证据；产物用脚本复现。
+不新增跟踪 `.venv/`、`__pycache__/`、`runs/`、`*.step`、`*.png`、`*.log`、`ops_dump.json` 等生成物。新提交保留源码、文档和必要的小型 JSON 证据；实验产物用脚本复现，存量生成物的清理见[待解决问题清单](project3-open-items.md)。
